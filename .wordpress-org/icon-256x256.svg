@@ -1,2 +1,27 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg viewBox="0 0 256 256" width="224" height="224" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Rayetun Site Monitor" data-om-id="jsx:/https:/7d6d028d-1780-47c2-8047-2f4f9249c568.claudeusercontent.com/v1/design/projects/7d6d028d-1780-47c2-8047-2f4f9249c568/serve/app.jsx:1018:30:5" data-om-text-attrs="{&quot;aria-label&quot;:&quot;txt:/https:/7d6d028d-1780-47c2-8047-2f4f9249c568.claudeusercontent.com/v1/design/projects/7d6d028d-1780-47c2-8047-2f4f9249c568/serve/app.jsx:1129:1151&quot;}"><style>@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap');</style><rect width="256" height="256" rx="56" fill="#3858e9" data-om-id="jsx:/https:/7d6d028d-1780-47c2-8047-2f4f9249c568.claudeusercontent.com/v1/design/projects/7d6d028d-1780-47c2-8047-2f4f9249c568/serve/app.jsx:1159:31:7"/><rect x="0.5" y="0.5" width="255" height="255" rx="55.5" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1" data-om-id="jsx:/https:/7d6d028d-1780-47c2-8047-2f4f9249c568.claudeusercontent.com/v1/design/projects/7d6d028d-1780-47c2-8047-2f4f9249c568/serve/app.jsx:1319:33:7"/><text x="128" y="192" text-anchor="middle" font-family="'Space Grotesk','Helvetica Neue',Arial,sans-serif" font-weight="700" font-size="208" fill="white" letter-spacing="-10" data-om-id="jsx:/https:/7d6d028d-1780-47c2-8047-2f4f9249c568.claudeusercontent.com/v1/design/projects/7d6d028d-1780-47c2-8047-2f4f9249c568/serve/app.jsx:1532:35:7">R</text><g data-om-id="jsx:/https:/7d6d028d-1780-47c2-8047-2f4f9249c568.claudeusercontent.com/v1/design/projects/7d6d028d-1780-47c2-8047-2f4f9249c568/serve/app.jsx:1833:47:9"><circle cx="208" cy="48" r="22" fill="#22c55e" fill-opacity="0.16" data-om-id="jsx:/https:/7d6d028d-1780-47c2-8047-2f4f9249c568.claudeusercontent.com/v1/design/projects/7d6d028d-1780-47c2-8047-2f4f9249c568/serve/app.jsx:1847:48:11"/><circle cx="208" cy="48" r="13" fill="#22c55e" data-om-id="jsx:/https:/7d6d028d-1780-47c2-8047-2f4f9249c568.claudeusercontent.com/v1/design/projects/7d6d028d-1780-47c2-8047-2f4f9249c568/serve/app.jsx:1925:49:11"/><circle cx="208" cy="48" r="13" fill="none" stroke="white" stroke-opacity="0.18" stroke-width="1.5" data-om-id="jsx:/https:/7d6d028d-1780-47c2-8047-2f4f9249c568.claudeusercontent.com/v1/design/projects/7d6d028d-1780-47c2-8047-2f4f9249c568/serve/app.jsx:1984:50:11"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Rayetun Site Monitor">
+  <defs>
+    <linearGradient id="rsm-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="0.55" stop-color="#0891b2"/>
+      <stop offset="1" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="rsm-sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/>
+      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="46" y="46" width="176" height="176" rx="42" fill="#0c1b4a" opacity="0.5"/>
+  <rect x="30" y="30" width="176" height="176" rx="42" fill="url(#rsm-bg)"/>
+  <rect x="30" y="30" width="176" height="176" rx="42" fill="url(#rsm-sheen)"/>
+
+  <g fill="none" stroke-width="14" stroke-linecap="round">
+    <path d="M 90 166.5 A 56 56 0 0 1 69.5 90" stroke="#ef4444"/>
+    <path d="M 69.5 90 A 56 56 0 0 1 166.5 90" stroke="#f59e0b"/>
+    <path d="M 166.5 90 A 56 56 0 0 1 146 166.5" stroke="#10b981"/>
+  </g>
+
+  <line x1="118" y1="118" x2="158.6" y2="107.1" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="118" cy="118" r="11" fill="#ffffff"/>
+  <circle cx="118" cy="118" r="5" fill="#1e3a8a"/>
+</svg>

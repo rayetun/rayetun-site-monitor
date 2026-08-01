@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1544" height="500" viewBox="0 0 1544 500">
+  <defs>
+    <linearGradient id="bbg" x1="0" y1="0" x2="0.75" y2="1">
+      <stop offset="0" stop-color="#0891b2"/><stop offset="1" stop-color="#0c1b4a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.82" cy="0.12" r="0.65">
+      <stop offset="0" stop-color="#67e8f9" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#67e8f9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ibg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/><stop offset="0.55" stop-color="#0891b2"/><stop offset="1" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="isheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1544" height="500" fill="url(#bbg)"/>
+  <rect width="1544" height="500" fill="url(#glow)"/>
+  <rect x="-40" y="300" width="360" height="360" rx="70" fill="#ffffff" opacity="0.03" transform="rotate(-12 140 480)"/>
+  <rect x="1180" y="-120" width="420" height="420" rx="90" fill="#ffffff" opacity="0.035"/>
+
+  <!-- Card A: LCP -->
+  <g>
+    <rect x="1108" y="168" width="122" height="196" rx="18" fill="#ffffff" opacity="0.10"/>
+    <rect x="1108.75" y="168.75" width="120.5" height="194.5" rx="17.5" fill="none" stroke="#ffffff" stroke-opacity="0.20"/>
+    <text x="1128" y="200" font-family="Segoe UI, system-ui, sans-serif" font-size="15" font-weight="700" fill="#e0f2fe" opacity="0.9" letter-spacing="1">LCP</text>
+    <circle cx="1213" cy="196" r="5" fill="#10b981"/>
+    <text x="1128" y="252" font-family="Segoe UI, system-ui, sans-serif" font-size="36" font-weight="800" fill="#ffffff" letter-spacing="-1.5">1.8<tspan font-size="20" font-weight="700" fill="#a5f3fc">s</tspan></text>
+    <rect x="1128" y="288" width="82" height="9" rx="4.5" fill="#ffffff" opacity="0.10"/>
+    <rect x="1128" y="288" width="58" height="9" rx="4.5" fill="#10b981"/>
+    <rect x="1188" y="288" width="16" height="9" rx="4.5" fill="#f59e0b" opacity="0.85"/>
+    <rect x="1206" y="288" width="4" height="9" rx="2" fill="#ef4444" opacity="0.85"/>
+    <text x="1128" y="320" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="600" fill="#a7f3d0">P75 · Good</text>
+    <text x="1128" y="340" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#e0f2fe" opacity="0.6">Largest Contentful Paint</text>
+  </g>
+
+  <!-- Card B (hero, taller, highlighted): P75 score gauge -->
+  <g>
+    <rect x="1256" y="118" width="122" height="266" rx="20" fill="#ffffff" opacity="0.17"/>
+    <rect x="1256.75" y="118.75" width="120.5" height="264.5" rx="19.5" fill="none" stroke="#ffffff" stroke-opacity="0.30"/>
+    <g stroke-width="10" stroke-linecap="round" fill="none">
+      <path d="M 1297 234.64 A 40 40 0 0 1 1282.36 180" stroke="#ef4444"/>
+      <path d="M 1282.36 180 A 40 40 0 0 1 1351.64 180" stroke="#f59e0b"/>
+      <path d="M 1351.64 180 A 40 40 0 0 1 1337 234.64" stroke="#10b981"/>
+    </g>
+    <line x1="1317" y1="200" x2="1346" y2="192.24" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="1317" cy="200" r="8" fill="#ffffff"/>
+    <circle cx="1317" cy="200" r="3.5" fill="#1e3a8a"/>
+    <text x="1317" y="290" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="44" font-weight="800" fill="#ffffff" letter-spacing="-1.5">94</text>
+    <text x="1317" y="316" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="700" fill="#a5f3fc" letter-spacing="1">P75 SCORE</text>
+    <rect x="1289" y="332" width="56" height="22" rx="11" fill="#10b981"/>
+    <text x="1317" y="348" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="800" fill="#ffffff" letter-spacing="1">GOOD</text>
+  </g>
+
+  <!-- Card C: INP + sparkline -->
+  <g>
+    <rect x="1404" y="152" width="122" height="224" rx="18" fill="#ffffff" opacity="0.10"/>
+    <rect x="1404.75" y="152.75" width="120.5" height="222.5" rx="17.5" fill="none" stroke="#ffffff" stroke-opacity="0.20"/>
+    <text x="1424" y="184" font-family="Segoe UI, system-ui, sans-serif" font-size="15" font-weight="700" fill="#e0f2fe" opacity="0.9" letter-spacing="1">INP</text>
+    <circle cx="1509" cy="180" r="5" fill="#10b981"/>
+    <text x="1424" y="234" font-family="Segoe UI, system-ui, sans-serif" font-size="32" font-weight="800" fill="#ffffff" letter-spacing="-1.5">142<tspan font-size="18" font-weight="700" fill="#a5f3fc">ms</tspan></text>
+    <g>
+      <line x1="1424" y1="308" x2="1506" y2="308" stroke="#ffffff" stroke-opacity="0.15"/>
+      <path d="M 1424 296 L 1440 288 L 1452 292 L 1466 280 L 1480 284 L 1492 272 L 1506 264"
+            fill="none" stroke="#a7f3d0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="1506" cy="264" r="3" fill="#a7f3d0"/>
+    </g>
+    <text x="1424" y="336" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="600" fill="#a7f3d0">▲ trending down</text>
+    <text x="1424" y="356" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#e0f2fe" opacity="0.6">Interaction to Next Paint</text>
+  </g>
+
+  <!-- Left: logo lockup -->
+  <g transform="translate(100 172) scale(0.609)">
+    <rect x="46" y="46" width="176" height="176" rx="42" fill="#0c1b4a" opacity="0.5"/>
+    <rect x="30" y="30" width="176" height="176" rx="42" fill="url(#ibg)"/>
+    <rect x="30" y="30" width="176" height="176" rx="42" fill="url(#isheen)"/>
+    <g fill="none" stroke-width="14" stroke-linecap="round">
+      <path d="M 90 166.5 A 56 56 0 0 1 69.5 90" stroke="#ef4444"/>
+      <path d="M 69.5 90 A 56 56 0 0 1 166.5 90" stroke="#f59e0b"/>
+      <path d="M 166.5 90 A 56 56 0 0 1 146 166.5" stroke="#10b981"/>
+    </g>
+    <line x1="118" y1="118" x2="158.6" y2="107.1" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="118" cy="118" r="11" fill="#ffffff"/>
+    <circle cx="118" cy="118" r="5" fill="#1e3a8a"/>
+  </g>
+
+  <text x="248" y="262" font-family="Segoe UI, system-ui, -apple-system, Arial, sans-serif" font-size="68" font-weight="800" letter-spacing="-1.5">
+    <tspan fill="#ffffff">Rayetun </tspan><tspan fill="#a5f3fc">Site Monitor</tspan>
+  </text>
+  <text x="250" y="304" font-family="Segoe UI, system-ui, -apple-system, Arial, sans-serif" font-size="22" font-weight="400" fill="#e0f2fe">Real-user Core Web Vitals — LCP, INP, CLS, FCP &amp; TTFB. Zero config.</text>
+
+  <g font-family="Segoe UI, system-ui, sans-serif" font-size="18" font-weight="600" fill="#e0f2fe" text-anchor="middle">
+    <rect x="250" y="332" width="188" height="34" rx="17" fill="#ffffff" opacity="0.12"/>
+    <rect x="250.75" y="332.75" width="186.5" height="32.5" rx="16.25" fill="none" stroke="#ffffff" stroke-opacity="0.22"/>
+    <text x="344" y="355">Core Web Vitals</text>
+
+    <rect x="450" y="332" width="178" height="34" rx="17" fill="#ffffff" opacity="0.12"/>
+    <rect x="450.75" y="332.75" width="176.5" height="32.5" rx="16.25" fill="none" stroke="#ffffff" stroke-opacity="0.22"/>
+    <text x="539" y="355">Real-user data</text>
+
+    <rect x="640" y="332" width="168" height="34" rx="17" fill="#ffffff" opacity="0.12"/>
+    <rect x="640.75" y="332.75" width="166.5" height="32.5" rx="16.25" fill="none" stroke="#ffffff" stroke-opacity="0.22"/>
+    <text x="724" y="355">PSI lab tests</text>
+
+    <rect x="820" y="332" width="148" height="34" rx="17" fill="#ffffff" opacity="0.12"/>
+    <rect x="820.75" y="332.75" width="146.5" height="32.5" rx="16.25" fill="none" stroke="#ffffff" stroke-opacity="0.22"/>
+    <text x="894" y="355">Zero config</text>
+  </g>
+</svg>
