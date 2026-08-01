@@ -3,7 +3,7 @@
  * Plugin Name:       Rayetun Site Monitor
  * Plugin URI:        https://wordpress.org/plugins/rayetun-site-monitor/
  * Description:       Monitors real-user Core Web Vitals (LCP, CLS, INP, FCP, TTFB) for every page — zero configuration required. View scores and trends inside your WordPress dashboard.
- * Version:           1.0.0
+ * Version:           1.0.1
  * Requires at least: 6.2
  * Requires PHP:      8.0
  * Author:            Md Rayhan Uddin
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants.
-define( 'RAYETUN_SITE_MONITOR_VERSION', '1.0.0' );
+define( 'RAYETUN_SITE_MONITOR_VERSION', '1.0.1' );
 define( 'RAYETUN_SITE_MONITOR_FILE',    __FILE__ );
 define( 'RAYETUN_SITE_MONITOR_DIR',     plugin_dir_path( __FILE__ ) );
 define( 'RAYETUN_SITE_MONITOR_URL',     plugin_dir_url( __FILE__ ) );

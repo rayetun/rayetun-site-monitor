@@ -26,6 +26,7 @@ class Admin {
 		add_action( 'wp_ajax_rayetun_site_monitor_clear_data',   array( $this, 'ajax_clear_data' ) );
 		add_action( 'wp_ajax_rayetun_site_monitor_export_csv',   array( $this, 'ajax_export_csv' ) );
 		add_action( 'wp_ajax_rayetun_site_monitor_fetch_psi',    array( $this, 'ajax_fetch_psi' ) );
+		add_action( 'wp_ajax_rayetun_site_monitor_test_webhook', array( $this, 'ajax_test_webhook' ) );
 		add_action( 'wp_dashboard_setup',               array( $this, 'register_dashboard_widget' ) );
 		add_action( 'admin_init',                       array( $this, 'handle_settings_save' ) );
 
@@ -782,6 +783,86 @@ class Admin {
 		}
 		require_once RAYETUN_SITE_MONITOR_DIR . 'includes/class-settings.php';
 		require_once RAYETUN_SITE_MONITOR_DIR . 'admin/views/settings.php';
+	}
+
+	/**
+	 * AJAX: send a test payload to the configured webhook URL and return
+	 * the HTTP result inline so users can verify Slack/Discord integrations
+	 * without waiting for a real alert to fire.
+	 */
+	public function ajax_test_webhook() {
+		check_ajax_referer( 'rayetun_site_monitor_test_webhook', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'rayetun-site-monitor' ) ), 403 );
+		}
+
+		$url = (string) Settings::get( 'webhook_url' );
+		if ( '' === $url || ! wp_http_validate_url( $url ) ) {
+			wp_send_json_error( array( 'message' => __( 'Save a valid webhook URL first, then try again.', 'rayetun-site-monitor' ) ) );
+		}
+
+		$site     = get_bloginfo( 'name' );
+		$dash_url = admin_url( 'admin.php?page=rayetun-site-monitor' );
+
+		$payload = array(
+			'text'       => sprintf(
+				/* translators: %s: site name */
+				__( '✅ *%s* — Rayetun Site Monitor test alert. Your webhook is working.', 'rayetun-site-monitor' ),
+				$site
+			),
+			'source'     => 'rayetun-site-monitor',
+			'test'       => true,
+			'site_name'  => $site,
+			'site_url'   => get_site_url(),
+			'dashboard'  => $dash_url,
+			'checked_at' => gmdate( 'c' ),
+			'summary'    => __( 'This is a manual test — no real threshold was exceeded.', 'rayetun-site-monitor' ),
+			'violations' => array(
+				array(
+					'metric'    => 'LCP',
+					'value'     => 4820,
+					'threshold' => 4000,
+					'url'       => get_site_url(),
+				),
+			),
+		);
+
+		$response = wp_remote_post(
+			$url,
+			array(
+				'headers'     => array( 'Content-Type' => 'application/json; charset=utf-8' ),
+				'body'        => wp_json_encode( $payload ),
+				'timeout'     => 10,
+				'data_format' => 'body',
+			)
+		);
+
+		if ( is_wp_error( $response ) ) {
+			wp_send_json_error( array( 'message' => $response->get_error_message() ) );
+		}
+
+		$code = (int) wp_remote_retrieve_response_code( $response );
+		if ( $code >= 200 && $code < 300 ) {
+			wp_send_json_success(
+				array(
+					'message' => sprintf(
+						/* translators: %d: HTTP status code */
+						__( 'Sent — received HTTP %d. Check your channel.', 'rayetun-site-monitor' ),
+						$code
+					),
+				)
+			);
+		}
+		wp_send_json_error(
+			array(
+				'message' => sprintf(
+					/* translators: %d: HTTP status code */
+					__( 'Webhook responded with HTTP %d.', 'rayetun-site-monitor' ),
+					$code
+				),
+			)
+		);
 	}
 
 	/**

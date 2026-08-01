@@ -43,9 +43,10 @@ class Beacon {
 			'rayetun-site-monitor-beacon',
 			'rayetunSiteMonitorConfig',
 			array(
-				'endpoint' => esc_url_raw( rest_url( 'rayetun-site-monitor/v1/collect' ) ),
-				'nonce'    => wp_create_nonce( 'wp_rest' ),
-				'pageUrl'  => esc_url_raw( home_url( add_query_arg( array() ) ) ),
+				'endpoint'     => esc_url_raw( rest_url( 'rayetun-site-monitor/v1/collect' ) ),
+				'nonce'        => wp_create_nonce( 'wp_rest' ),
+				'pageUrl'      => esc_url_raw( home_url( add_query_arg( array() ) ) ),
+				'skipPatterns' => Settings::skip_url_patterns(),
 			)
 		);
 	}

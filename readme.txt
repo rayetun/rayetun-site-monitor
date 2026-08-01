@@ -4,7 +4,7 @@ Donate link:       https://wise.com/pay/me/mdrayhanu2
 Tags:              core web vitals, performance, lcp, page speed, real user monitoring
 Requires at least: 6.2
 Tested up to:      7.0
-Stable tag:        1.0.0
+Stable tag:        1.0.1
 Requires PHP:      8.0
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -260,6 +260,12 @@ If it's urgent please contact: rayetun2.0@gmail.com
 
 == Changelog ==
 
+= 1.0.1 =
+* New: **URL Skip Rules** — settings field to exclude noisy paths (checkouts, previews, staging pages) from P75. Wildcards `*` and `?` supported. Enforced in the beacon (saves a network request) and again on the REST endpoint (defense in depth).
+* New: **Automatic bot filtering** — server-side User-Agent check plus client-side `navigator.webdriver` detection now silently drops readings from Googlebot, Bingbot, Ahrefs, Lighthouse/PSI runs, HeadlessChrome, Puppeteer, Playwright, WebPageTest, GTmetrix, uptime monitors, and other synthetic traffic. Big data-quality win with no configuration needed.
+* New: **"Send test payload" button** on the Webhook Notifications settings — fires a real POST to your Slack / Discord / Zapier endpoint and shows the HTTP response inline, so you can verify the integration without waiting for a real alert.
+* Fresh plugin icon and banner artwork.
+
 = 1.0.0 =
 * Initial release featuring real-user monitoring for LCP, CLS, INP, FCP, and TTFB.
 * LCP Element Attribution — the beacon captures the DOM element causing LCP (tag, id, CSS class, image src) and displays it alongside each page's score in the Slowest Pages table.
@@ -276,6 +282,9 @@ If it's urgent please contact: rayetun2.0@gmail.com
 * Native PerformanceObserver beacon — no external library or CDN dependency.
 
 == Upgrade Notice ==
+
+= 1.0.1 =
+Cleaner data: bot/headless traffic and user-defined URL patterns are now excluded from P75. New "Send test payload" button on the Webhook settings to verify Slack/Discord integrations. Recommended upgrade.
 
 = 1.0.0 =
 Initial release.

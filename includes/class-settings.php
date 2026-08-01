@@ -42,6 +42,7 @@ class Settings {
 			'webhook_enabled'  => false,
 			'webhook_url'      => '',
 			'psi_api_key'      => '',
+			'skip_urls'        => '',
 		);
 	}
 
@@ -147,6 +148,83 @@ class Settings {
 			'webhook_enabled'  => ! empty( $raw['webhook_enabled'] ),
 			'webhook_url'      => esc_url_raw( isset( $raw['webhook_url'] ) ? $raw['webhook_url'] : '' ),
 			'psi_api_key'      => sanitize_text_field( isset( $raw['psi_api_key'] ) ? $raw['psi_api_key'] : '' ),
+			'skip_urls'        => self::sanitize_skip_urls( isset( $raw['skip_urls'] ) ? $raw['skip_urls'] : '' ),
+		);
+	}
+
+	/**
+	 * Sanitizes the multi-line URL skip patterns textarea.
+	 * Trims each line, drops empties, caps line length and total count.
+	 *
+	 * @param string $raw Raw textarea value.
+	 * @return string Newline-joined clean patterns.
+	 */
+	public static function sanitize_skip_urls( $raw ) {
+		$lines = preg_split( '/[\r\n]+/', (string) $raw );
+		$clean = array();
+		foreach ( (array) $lines as $line ) {
+			$line = trim( sanitize_text_field( $line ) );
+			if ( '' !== $line && strlen( $line ) <= 200 ) {
+				$clean[] = $line;
+			}
+		}
+		return implode( "\n", array_slice( $clean, 0, 50 ) );
+	}
+
+	/**
+	 * Returns the configured URL skip patterns as an array.
+	 *
+	 * @return string[]
+	 */
+	public static function skip_url_patterns() {
+		$raw = (string) self::get( 'skip_urls' );
+		if ( '' === $raw ) {
+			return array();
+		}
+		$lines = preg_split( '/[\r\n]+/', $raw );
+		return array_values( array_filter( array_map( 'trim', (array) $lines ), 'strlen' ) );
+	}
+
+	/**
+	 * True if the given URL's path+query matches any user-configured skip pattern.
+	 * Patterns support `*` (any chars) and `?` (single char) wildcards.
+	 *
+	 * @param string $url Full URL to test.
+	 * @return bool
+	 */
+	public static function should_skip_url( $url ) {
+		$patterns = self::skip_url_patterns();
+		if ( empty( $patterns ) ) {
+			return false;
+		}
+		$parts = wp_parse_url( (string) $url );
+		if ( empty( $parts['path'] ) ) {
+			return false;
+		}
+		$path_query = $parts['path'] . ( isset( $parts['query'] ) ? '?' . $parts['query'] : '' );
+		foreach ( $patterns as $pattern ) {
+			$regex = '#^' . str_replace( array( '\*', '\?' ), array( '.*', '.' ), preg_quote( $pattern, '#' ) ) . '$#i';
+			if ( 1 === preg_match( $regex, $path_query ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Returns true for known bot / headless / synthetic-monitoring user agents.
+	 * Kept intentionally broad — false positives are cheaper than polluted P75.
+	 *
+	 * @param string $ua User-Agent string.
+	 * @return bool
+	 */
+	public static function is_bot_ua( $ua ) {
+		if ( empty( $ua ) ) {
+			return false;
+		}
+		return 1 === preg_match(
+			'#(bot|crawl|spider|slurp|lighthouse|headless|phantom|puppeteer|playwright|selenium|monitor|uptime|axios|python-requests|scrapy|facebookexternalhit|linkedinbot|twitterbot|pingdom|gtmetrix|webpagetest|dataprovider|ahrefs|semrush|mj12|dotbot|petalbot)#i',
+			(string) $ua
 		);
 	}
 

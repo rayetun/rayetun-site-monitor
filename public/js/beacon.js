@@ -20,6 +20,31 @@
 		return;
 	}
 
+	/* ── Skip automation / headless browsers early ─────────────────── */
+	if ( navigator.webdriver === true ) {
+		return;
+	}
+
+	/* ── Skip URLs matching user-configured patterns ────────────────── */
+	if ( config.skipPatterns && config.skipPatterns.length ) {
+		try {
+			var loc       = new URL( config.pageUrl );
+			var pathQuery = loc.pathname + loc.search;
+			for ( var i = 0; i < config.skipPatterns.length; i++ ) {
+				var pat = String( config.skipPatterns[ i ] );
+				var re  = new RegExp(
+					'^' + pat.replace( /[.+^${}()|[\]\\]/g, '\\$&' )
+					        .replace( /\*/g, '.*' )
+					        .replace( /\?/g, '.' ) + '$',
+					'i'
+				);
+				if ( re.test( pathQuery ) ) {
+					return;
+				}
+			}
+		} catch ( ex ) { /* noop */ }
+	}
+
 	/* ── Thresholds (Google's official values) ────────────────────── */
 	var THRESHOLDS = {
 		LCP:  { good: 2500,  poor: 4000  },

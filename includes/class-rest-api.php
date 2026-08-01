@@ -101,6 +101,18 @@ class Rest_API {
 			);
 		}
 
+		// ── Filter noise: bot user agents & user-configured URL patterns ─────
+		// Silent 202 (accepted, no action) so beacons never retry a "skip".
+		$ua = isset( $_SERVER['HTTP_USER_AGENT'] )
+			? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) )
+			: '';
+		if ( Settings::is_bot_ua( $ua ) ) {
+			return new \WP_REST_Response( array( 'skipped' => 'bot' ), 202 );
+		}
+		if ( Settings::should_skip_url( (string) $request->get_param( 'page_url' ) ) ) {
+			return new \WP_REST_Response( array( 'skipped' => 'url' ), 202 );
+		}
+
 		// ── Write to database ────────────────────────────────────────────────
 		global $wpdb;
 
