@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Listing screenshots</title>
+<style>
+	/*
+	 * WordPress.org listing screenshots, all designed at one size and rendered
+	 * one per hash: screenshots.html#1, #2 ...
+	 *
+	 *   node render.js "design/screenshots.html#1" .wordpress-org/screenshot-1.png 1600 1000 1
+	 *
+	 * Copy this into the plugin's repo as design/screenshots.html. Then:
+	 *   1. Set the colour tokens to the plugin's banner colours.
+	 *   2. Put the banner's fonts in design/fonts/ (local files, never a CDN).
+	 *   3. Point SRC at the raw captures from capture.js, and set SCALE to the
+	 *      deviceScaleFactor they were taken at.
+	 *   4. Write one SHOTS entry per screenshot, in the readme's caption order.
+	 *
+	 * Wide screens get the words above and a window that runs off the bottom
+	 * edge. Tall screens and phones get the words on the left.
+	 */
+	:root {
+		/* Banner palette: cyan #22d3ee → #0891b2 → navy #0c1b4a. */
+		--deep: #0c1b4a;
+		--ink: #0b1220;
+		--soft: #cffafe;
+		--alt1: #e0f2fe;
+		--alt2: #a5f3fc;
+		--alt3: #dbeafe;
+		--alt4: #0e3a66;
+		--on-dark: #a5f3fc;
+		--accent: #0891b2;
+	}
+	body.dark { --accent: #67e8f9; }
+
+	* { box-sizing: border-box; margin: 0; padding: 0; }
+
+	html, body { width: 1600px; height: 1000px; overflow: hidden; }
+
+	body {
+		position: relative;
+		background: var(--bg, var(--soft));
+		color: var(--fg, var(--ink));
+		font-family: "Segoe UI", system-ui, sans-serif;
+		-webkit-font-smoothing: antialiased;
+	}
+
+	body.dark { --bg: var(--deep); --fg: #fff; --sub: var(--on-dark); --shadow: rgba(0, 0, 0, 0.45); }
+
+	/* --------------------------------------------------------------- Words */
+	.words { position: absolute; left: 96px; }
+
+	.words h1 {
+		font-family: "Segoe UI", system-ui, sans-serif;
+		font-size: 64px;
+		font-weight: 700;
+		line-height: 1.04;
+		letter-spacing: -0.012em;
+		text-wrap: balance;
+	}
+
+	.words h1 .hl { display: block; color: var(--accent, currentColor); }
+
+	.words p {
+		margin-top: 18px;
+		font-size: 25px;
+		line-height: 1.42;
+		color: var(--sub, var(--ink));
+		opacity: var(--sub-opacity, 0.82);
+		text-wrap: pretty;
+	}
+
+	body.dark .words p { --sub-opacity: 1; }
+
+	.wide .words { top: 78px; width: 1100px; }
+	.wide .words p { max-width: 860px; }
+
+	.split .words { top: 50%; transform: translateY(-50%); width: 500px; }
+
+	/* -------------------------------------------------------------- Window */
+	.win {
+		position: absolute;
+		background: #fff;
+		border-radius: 16px 16px 0 0;
+		overflow: hidden;
+		box-shadow:
+			0 0 0 1px rgba(6, 46, 42, 0.1),
+			0 40px 90px -30px var(--shadow, rgba(6, 46, 42, 0.45));
+	}
+
+	.win__bar {
+		height: 46px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: #edf2f0;
+		border-bottom: 1px solid #dbe4e1;
+	}
+
+	.win__url {
+		min-width: 380px;
+		padding: 6px 20px;
+		border-radius: 999px;
+		background: #fff;
+		color: #45605b;
+		font-size: 15px;
+		text-align: center;
+	}
+
+	/* --------------------------------------------------------------- Phone */
+	.phone {
+		position: absolute;
+		padding: 12px;
+		border-radius: 54px;
+		background: #0c1f1c;
+		box-shadow:
+			0 0 0 1px rgba(255, 255, 255, 0.06) inset,
+			0 40px 80px -24px var(--shadow, rgba(6, 46, 42, 0.5));
+	}
+
+	.phone .view { border-radius: 42px; }
+
+	/* ---------------------------------------------------------------- View */
+	.view { position: relative; overflow: hidden; background: #fff; }
+	.view img { position: absolute; display: block; max-width: none; }
+
+	/* A piece of the screen laid on top, to show what the window cannot fit. */
+	.card {
+		border-radius: 14px;
+		box-shadow:
+			0 0 0 1px rgba(6, 46, 42, 0.12),
+			0 30px 70px -20px var(--shadow, rgba(6, 46, 42, 0.5));
+	}
+</style>
+</head>
+<body>
+<div class="words"><h1></h1><p></p></div>
+<script>
+	window.__ready = false; // render.js waits for true.
+
+	// Raw captures from capture.js, and the deviceScaleFactor they were taken
+	// at. Every size and crop below is in CSS pixels of the capture.
+	const SRC = '../screenshots/listing/';
+	const SCALE = 2;
+
+	// The address in each window's bar: the author's own domain, never a
+	// made-up one. Paths are only illustrations.
+	const SITE = 'rayetun.com';
+
+	/*
+	 * One entry per screenshot, in the readme's caption order.
+	 *   layout  'wide'  words above, the window full width, running off the bottom.
+	 *           'split' words on the left; place the window, phones and cards yourself.
+	 *   dark    true for the dark background; bg picks another token: 'alt1'...
+	 *   win     { src, url, crop: { x, y, w }, left, top, width, height }  (left/top/width: split only;
+	 *           height: optional, a floating window instead of one that runs off the bottom)
+	 *   phones  [ { src, left, top } ]  a 390px-wide mobile capture, shown at 316px
+	 *   cards   [ { src, crop: { x, y, w, h }, left, top, width } ]  a piece of a screen, lifted out
+	 */
+	const SHOTS = [
+		{ layout: 'wide', dark: true,
+			title: 'Does your site pass|Core Web Vitals?',
+			text: 'Real-visitor LCP, INP and CLS at the 75th percentile, the same bar Google uses. Stored in your own database.',
+			win: { src: 'dash', url: SITE + '/wp-admin/admin.php?page=rayetun-site-monitor', crop: { x: 0, y: 0 } } },
+		{ layout: 'wide', bg: 'soft',
+			title: 'See the trend, not a snapshot',
+			text: 'Five metric cards with change vs the previous period, and a daily P75 chart with the previous period overlaid.',
+			win: { src: 'dash-full', url: SITE + '/wp-admin/admin.php?page=rayetun-site-monitor', crop: { x: 0, y: 360 } } },
+		{ layout: 'wide', bg: 'alt1',
+			title: 'Find the slow pages|and what slows them',
+			text: 'Slowest pages with LCP, INP and CLS side by side, the element that painted last, and a one-click lab test.',
+			win: { src: 'dash-full', url: SITE + '/wp-admin/admin.php?page=rayetun-site-monitor', crop: { x: 0, y: 955 } } },
+		{ layout: 'wide', dark: true, bg: 'alt4',
+			title: 'Mobile tells a different story',
+			text: 'Filter by device and range, in light or dark mode. Here the mobile audience fails while desktop passes.',
+			win: { src: 'mobile-dash', url: SITE + '/wp-admin/admin.php?page=rayetun-site-monitor', crop: { x: 0, y: 0 } } },
+		{ layout: 'wide', bg: 'alt2',
+			title: 'Every page, every metric',
+			text: 'P75 for all five Web Vitals per URL. Filter by address, sort by any column.',
+			win: { src: 'pages', url: SITE + '/wp-admin/admin.php?page=rayetun-site-monitor', crop: { x: 0, y: 0 } } },
+		{ layout: 'split', bg: 'soft',
+			title: 'Scores where|you already work',
+			text: 'A Web Vitals column on Posts and Pages, and a Core Web Vitals widget on the WordPress dashboard.',
+			win: { src: 'column', url: SITE + '/wp-admin/edit.php?post_type=page', crop: { x: 960, y: 120, w: 480 }, left: 600, top: 120, width: 560, height: 760 },
+			cards: [ { src: 'widget', crop: { x: 0, y: 0, w: 417, h: 305 }, left: 1196, top: 300, width: 330 } ] },
+		{ layout: 'wide', bg: 'alt3',
+			title: 'Alerts before visitors notice',
+			text: 'Weekly or daily digests, per-metric threshold alerts by email, and Slack-ready webhooks.',
+			win: { src: 'settings', url: SITE + '/wp-admin/admin.php?page=rayetun-site-monitor-settings', crop: { x: 0, y: 0 } } },
+		{ layout: 'wide', bg: 'alt1',
+			title: 'See the whole spread,|not just one number',
+			text: 'A distribution chart for every metric, coloured by Google rating, with the 75th percentile marked.',
+			win: { src: 'dist', url: SITE + '/wp-admin/admin.php?page=rayetun-site-monitor', crop: { x: 0, y: 360 } } },
+	];
+
+	// A view of a capture: the crop's left and top edge, scaled to fill width.
+	function view( RAW, src, crop, width, height ) {
+		const [ rw, rh ] = RAW[ src ];
+		const cw = crop.w || rw - crop.x;
+		const k = width / cw;
+		const el = document.createElement( 'div' );
+		el.className = 'view';
+		el.style.width = width + 'px';
+		el.style.height = ( height || Math.round( ( rh - crop.y ) * k ) ) + 'px';
+		const img = document.createElement( 'img' );
+		img.src = SRC + src + '.png';
+		img.alt = '';
+		img.style.width = rw * k + 'px';
+		img.style.left = -crop.x * k + 'px';
+		img.style.top = -crop.y * k + 'px';
+		el.appendChild( img );
+		return el;
+	}
+
+	// The size of each capture, read from the file, in CSS pixels.
+	function sizes( shot ) {
+		const srcs = new Set( [ shot.win && shot.win.src, ...( shot.phones || [] ).map( ( p ) => p.src ), ...( shot.cards || [] ).map( ( c ) => c.src ) ].filter( Boolean ) );
+		return Promise.all( [ ...srcs ].map( ( src ) => new Promise( ( resolve ) => {
+			const img = new Image();
+			img.onload = () => resolve( [ src, [ img.naturalWidth / SCALE, img.naturalHeight / SCALE ] ] );
+			img.onerror = () => { console.error( 'missing capture', SRC + src + '.png' ); resolve( [ src, [ 1440, 1000 ] ] ); };
+			img.src = SRC + src + '.png';
+		} ) ) ).then( Object.fromEntries );
+	}
+
+	( async () => {
+		const n = Math.max( 1, Math.min( SHOTS.length, parseInt( location.hash.slice( 1 ), 10 ) || 1 ) );
+		const shot = SHOTS[ n - 1 ];
+		document.body.classList.add( shot.layout );
+		if ( shot.dark ) document.body.classList.add( 'dark' );
+		if ( shot.bg ) document.body.style.setProperty( '--bg', `var(--${ shot.bg })` );
+		// A "|" in a title starts an accent-coloured second line (style .hl).
+		const [ line1, line2 ] = shot.title.split( '|' );
+		const h1 = document.querySelector( '.words h1' );
+		h1.textContent = line1;
+		if ( line2 ) {
+			const hl = document.createElement( 'span' );
+			hl.className = 'hl';
+			hl.textContent = line2;
+			h1.appendChild( hl );
+		}
+		document.querySelector( '.words p' ).textContent = shot.text;
+
+		// The window's top depends on how tall the words set, so wait for the fonts.
+		const [ RAW ] = await Promise.all( [ sizes( shot ), document.fonts.ready ] );
+
+		if ( shot.win ) {
+			const w = shot.win;
+			const wide = shot.layout === 'wide';
+			const left = wide ? 96 : w.left;
+			const words = document.querySelector( '.words' ).getBoundingClientRect();
+			const top = wide ? Math.max( 262, Math.round( words.bottom + 34 ) ) : w.top;
+			const width = wide ? 1408 : w.width;
+			const win = document.createElement( 'div' );
+			win.className = 'win';
+			Object.assign( win.style, { left: left + 'px', top: top + 'px', width: width + 'px' } );
+			win.innerHTML = '<div class="win__bar"><span class="win__url"></span></div>';
+			win.querySelector( '.win__url' ).textContent = w.url;
+			// Tall enough to run off the bottom edge, unless a height is given:
+			// then the window floats, with all four corners rounded.
+			if ( w.height ) win.style.borderRadius = '16px';
+			win.appendChild( view( RAW, w.src, w.crop, width, w.height || 1000 - top - 46 + 40 ) );
+			document.body.appendChild( win );
+		}
+
+		( shot.cards || [] ).forEach( ( c ) => {
+			const k = c.width / c.crop.w;
+			const card = view( RAW, c.src, c.crop, c.width, Math.round( c.crop.h * k ) );
+			card.classList.add( 'card' );
+			Object.assign( card.style, { position: 'absolute', left: c.left + 'px', top: c.top + 'px' } );
+			document.body.appendChild( card );
+		} );
+
+		( shot.phones || [] ).forEach( ( p ) => {
+			const phone = document.createElement( 'div' );
+			phone.className = 'phone';
+			Object.assign( phone.style, { left: p.left + 'px', top: p.top + 'px' } );
+			phone.appendChild( view( RAW, p.src, { x: 0, y: 0 }, 316, 684 ) );
+			document.body.appendChild( phone );
+		} );
+
+		await Promise.all( [ ...document.images ].map( ( i ) => i.decode().catch( () => {} ) ) );
+		window.__ready = true;
+	} )();
+</script>
+</body>
+</html>

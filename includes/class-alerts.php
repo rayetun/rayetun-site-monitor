@@ -42,38 +42,26 @@ class Alerts {
 	}
 
 	/**
-	 * Scans all tracked URLs for P75 values that exceed the configured thresholds.
+	 * Finds URLs whose P75 over the last 24 hours exceeds a configured threshold.
+	 * One grouped query per metric (histogram P75, see Stats::p75_by()).
 	 *
 	 * @return array[] Array of violation records.
 	 */
 	private function find_violations(): array {
-		global $wpdb;
-
-		$table      = $wpdb->prefix . RAYETUN_SITE_MONITOR_TABLE;
-		$cutoff     = gmdate( 'Y-m-d H:i:s', strtotime( '-24 hours' ) );
+		$cutoff     = Stats::days_ago( 1 );
 		$thresholds = Settings::alert_thresholds();
 		$violations = array();
 
-		// Get all URLs with data in the last 24 hours.
-		$urls = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->prepare(
-				'SELECT DISTINCT page_url FROM %i WHERE recorded_at >= %s LIMIT 200',
-				$table, $cutoff
-			)
-		);
+		foreach ( self::METRICS as $metric ) {
+			$threshold = $thresholds[ $metric ] ?? null;
+			if ( null === $threshold ) { continue; }
 
-		foreach ( $urls as $url ) {
-			foreach ( self::METRICS as $metric ) {
-				$threshold = $thresholds[ $metric ] ?? null;
-				if ( null === $threshold ) { continue; }
-
-				$p75 = $this->p75( $table, $metric, $url, $cutoff );
-
-				if ( null !== $p75 && $p75 > $threshold ) {
+			foreach ( Stats::p75_by( $metric, $cutoff, Stats::OPEN_END, 'all', 'page_url' ) as $url => $row ) {
+				if ( $row['p75'] > $threshold ) {
 					$violations[] = array(
-						'url'       => $url,
+						'url'       => (string) $url,
 						'metric'    => $metric,
-						'value'     => $p75,
+						'value'     => (float) $row['p75'],
 						'threshold' => $threshold,
 					);
 				}
@@ -83,36 +71,7 @@ class Alerts {
 		return $violations;
 	}
 
-	/**
-	 * Returns P75 for a metric on a specific URL within the window.
-	 *
-	 * @param string $table  Full table name.
-	 * @param string $metric Metric key.
-	 * @param string $url    Page URL.
-	 * @param string $cutoff Start of window (MySQL datetime).
-	 * @return float|null
-	 */
-	private function p75( string $table, string $metric, string $url, string $cutoff ): ?float {
-		global $wpdb;
 
-		$count = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->prepare(
-				'SELECT COUNT(*) FROM %i WHERE metric_name = %s AND page_url = %s AND recorded_at >= %s',
-				$table, $metric, $url, $cutoff
-			)
-		);
-
-		if ( 0 === $count ) { return null; }
-
-		$offset = max( 0, (int) ceil( $count * 0.75 ) - 1 );
-
-		return (float) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->prepare(
-				'SELECT metric_value FROM %i WHERE metric_name = %s AND page_url = %s AND recorded_at >= %s ORDER BY metric_value ASC LIMIT 1 OFFSET %d',
-				$table, $metric, $url, $cutoff, $offset
-			)
-		);
-	}
 
 	/**
 	 * Formats a raw metric value for display.

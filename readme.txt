@@ -4,7 +4,7 @@ Donate link:       https://wise.com/pay/me/mdrayhanu2
 Tags:              core web vitals, performance, lcp, page speed, real user monitoring
 Requires at least: 6.2
 Tested up to:      7.0
-Stable tag:        1.0.1
+Stable tag:        1.1.0
 Requires PHP:      8.0
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -199,14 +199,14 @@ The plugin is built on WordPress standards (REST API, WP-Cron, options API) and 
 
 == Screenshots ==
 
-1. **Main Dashboard** — Score cards with P75 values, Good/NI/Poor distribution bars, and sparkline trend charts for all five metrics
-2. **Slowest Pages Table** — Ranked by LCP with element attribution, samples, and inline PSI lab test results
-3. **Posts List Integration** — Core Web Vitals column showing color-coded metrics, progress bars, and PSI quick-link
-4. **Settings Page** — Email digest frequency
-5. **Settings Page** — Threshold Alerts
-6. **Settings Page** — Webhook notifications, and PageSpeed Insights API key configuration
-
----
+1. Core Web Vitals assessment: pass/fail at the 75th percentile, share of good experiences, page views and LCP by device.
+2. Metric cards with change vs the previous period, and the daily P75 trend chart with the previous period overlaid.
+3. Pages that need attention: slowest pages with LCP, INP and CLS, the LCP element, and a one-click PageSpeed lab test.
+4. Device filter and dark mode: the mobile audience needs attention while the site as a whole passes.
+5. Pages tab: P75 for all five metrics on every URL, with filtering and sortable columns.
+6. Web Vitals column on Posts and Pages, and the Core Web Vitals widget on the WordPress dashboard.
+7. Settings: email digests, threshold alerts and webhook notifications.
+8. Distribution chart: how every reading of a metric is spread, coloured by rating, with the 75th percentile marked.
 
 == External Services ==
 
@@ -260,6 +260,24 @@ If it's urgent please contact: rayetun2.0@gmail.com
 
 == Changelog ==
 
+= 1.1.0 =
+* New: **Redesigned dashboard.** Core Web Vitals assessment (Passed / Needs attention) with a "% good experiences" gauge, page-view and page counts, LCP by device, five metric cards with change vs the previous period, and a daily P75 trend chart with good / needs-improvement / poor bands and hover details.
+* New: **24-hour range** next to 7, 14 and 30 days.
+* New: "Pages that need attention" now shows INP and CLS next to LCP for each slow page.
+* New: Pages tab can be filtered by URL and sorted by any metric or by views.
+* New: **Live Preview** on WordPress.org: try the dashboard with 30 days of sample data, no install needed.
+* New: **Distribution chart.** Switch any metric from Trend to Distribution to see how every reading is spread, coloured by Google rating, with the P75 marked.
+* New: **Compare previous period.** Overlay the previous equal window on the trend chart and see both values in the tooltip.
+* New: **Dark mode** for the dashboard.
+* New: the dashboard remembers your range, device, tab, chart and sort choices (stored in your browser only).
+* New: **Export view (CSV)** on the Pages tab downloads exactly the filtered, sorted table you are looking at.
+* Improved: trend lines and per-page numbers are now true 75th percentiles (previously daily averages).
+* Improved: the Pages tab loads in 5 database queries regardless of how many pages you have (was 2 per page per metric).
+* Improved: the Web Vitals column on Posts/Pages lists now uses 3 queries per screen instead of 6 per row.
+* Improved: the dashboard widget, Site Health tests, weekly digest and daily alerts now share one P75 calculation, so every screen reports the same numbers.
+* Fixed: date windows were shifted by the site's UTC offset, because data is stored in site time but windows were built in UTC. This affected the dashboard, widget, Site Health, digest, alerts and the 30-day cleanup.
+* Dev: settings-page script moved into an enqueued file; all dashboard text is translatable; no external fonts are loaded in wp-admin.
+
 = 1.0.1 =
 * New: **URL Skip Rules** — settings field to exclude noisy paths (checkouts, previews, staging pages) from P75. Wildcards `*` and `?` supported. Enforced in the beacon (saves a network request) and again on the REST endpoint (defense in depth).
 * New: **Automatic bot filtering** — server-side User-Agent check plus client-side `navigator.webdriver` detection now silently drops readings from Googlebot, Bingbot, Ahrefs, Lighthouse/PSI runs, HeadlessChrome, Puppeteer, Playwright, WebPageTest, GTmetrix, uptime monitors, and other synthetic traffic. Big data-quality win with no configuration needed.
@@ -282,6 +300,9 @@ If it's urgent please contact: rayetun2.0@gmail.com
 * Native PerformanceObserver beacon — no external library or CDN dependency.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+New dashboard with a Core Web Vitals pass/fail assessment, period-over-period changes and a P75 trend chart. Fixes date windows on sites outside UTC.
 
 = 1.0.1 =
 Cleaner data: bot/headless traffic and user-defined URL patterns are now excluded from P75. New "Send test payload" button on the Webhook settings to verify Slack/Discord integrations. Recommended upgrade.

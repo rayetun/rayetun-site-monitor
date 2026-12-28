@@ -1,0 +1,136 @@
+{
+	"base": "http://127.0.0.1:9411",
+	"out": "../../screenshots/listing",
+	"css": "#adminmenumain{display:none!important}#wpcontent,#wpfooter{margin-left:0!important}#wpfooter{display:none!important}#wpbody-content{padding-bottom:20px!important}.rsm-app{margin:20px auto 0!important;padding:0 24px}.notice,.update-nag{display:none!important}",
+	"tidy": {
+		"names": [
+			[
+				"127\\.0\\.0\\.1:9411",
+				"rayetun.com"
+			]
+		]
+	},
+	"jobs": [
+		{
+			"name": "dash",
+			"url": "/wp-admin/admin.php?page=rayetun-site-monitor",
+			"w": 1440,
+			"h": 900,
+			"wait": ".rsm-metric",
+			"steps": [
+				{
+					"click": "[data-filter=days] [data-value='14']",
+					"sleep": 2500
+				}
+			]
+		},
+		{
+			"name": "dash-full",
+			"url": "/wp-admin/admin.php?page=rayetun-site-monitor",
+			"w": 1440,
+			"h": 900,
+			"full": true,
+			"wait": ".rsm-metric",
+			"steps": [
+				{
+					"click": "[data-filter=days] [data-value='14']",
+					"sleep": 2500
+				},
+				{
+					"click": "#rsm-compare-wrap",
+					"sleep": 500
+				},
+				{
+					"eval": "(()=>{const s=document.querySelector('#rsm-chart svg');const r=s.getBoundingClientRect();s.dispatchEvent(new MouseEvent('mousemove',{clientX:r.left+r.width*0.62,clientY:r.top+60,bubbles:true}));})()",
+					"sleep": 400
+				}
+			]
+		},
+		{
+			"name": "mobile-dash",
+			"url": "/wp-admin/admin.php?page=rayetun-site-monitor",
+			"w": 1440,
+			"h": 900,
+			"full": true,
+			"wait": ".rsm-metric",
+			"steps": [
+				{
+					"click": "[data-filter=days] [data-value='14']",
+					"sleep": 4500
+				},
+				{
+					"click": "[data-filter=device] [data-value='mobile']",
+					"sleep": 4500
+				},
+				{
+					"click": "[data-metric=INP].rsm-metric",
+					"sleep": 600
+				},
+				{
+					"click": "#rsm-theme",
+					"sleep": 500
+				}
+			]
+		},
+		{
+			"name": "dist",
+			"url": "/wp-admin/admin.php?page=rayetun-site-monitor",
+			"w": 1440,
+			"h": 900,
+			"full": true,
+			"wait": ".rsm-metric",
+			"steps": [
+				{
+					"click": "[data-filter=days] [data-value='14']",
+					"sleep": 2500
+				},
+				{
+					"click": "#rsm-chart-mode [data-mode=dist]",
+					"sleep": 500
+				},
+				{
+					"eval": "(()=>{const s=document.querySelector('#rsm-chart svg');const r=s.getBoundingClientRect();s.dispatchEvent(new MouseEvent('mousemove',{clientX:r.left+r.width*0.2,clientY:r.top+120,bubbles:true}));})()",
+					"sleep": 400
+				}
+			]
+		},
+		{
+			"name": "pages",
+			"url": "/wp-admin/admin.php?page=rayetun-site-monitor",
+			"w": 1440,
+			"h": 900,
+			"wait": ".rsm-metric",
+			"steps": [
+				{
+					"click": "[data-filter=days] [data-value='14']",
+					"sleep": 2000
+				},
+				{
+					"click": "[data-tab=pages]",
+					"sleep": 2500
+				}
+			]
+		},
+		{
+			"name": "column",
+			"url": "/wp-admin/edit.php?post_type=page",
+			"w": 1440,
+			"h": 760
+		},
+		{
+			"name": "widget",
+			"url": "/wp-admin/index.php",
+			"w": 900,
+			"h": 1400,
+			"selector": "#rayetun_site_monitor_widget",
+			"css": "#welcome-panel{display:none!important}"
+		},
+		{
+			"name": "settings",
+			"url": "/wp-admin/admin.php?page=rayetun-site-monitor-settings",
+			"w": 1440,
+			"h": 900,
+			"full": true
+		}
+	]
+}

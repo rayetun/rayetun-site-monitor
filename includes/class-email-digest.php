@@ -56,59 +56,27 @@ class Email_Digest {
 	}
 
 	/**
-	 * Fetches P75 for all metrics over the last 7 days and prior 7-day period.
+	 * Site-wide P75 for this week and the week before.
 	 *
 	 * @return array{ current: array, previous: array }
 	 */
 	private function get_data(): array {
-		global $wpdb;
-		$table = $wpdb->prefix . RAYETUN_SITE_MONITOR_TABLE;
-
-		$now      = gmdate( 'Y-m-d H:i:s' );
-		$week_ago = gmdate( 'Y-m-d H:i:s', strtotime( '-7 days' ) );
-		$two_ago  = gmdate( 'Y-m-d H:i:s', strtotime( '-14 days' ) );
-
+		$week_ago = Stats::days_ago( 7 );
+		$two_ago  = Stats::days_ago( 14 );
 		$current  = array();
 		$previous = array();
 
 		foreach ( self::METRICS as $metric ) {
-			$current[ $metric ]  = $this->p75( $table, $metric, $week_ago, $now );
-			$previous[ $metric ] = $this->p75( $table, $metric, $two_ago, $week_ago );
+			$cur                 = Stats::exact( $metric, $week_ago );
+			$prev                = Stats::exact( $metric, $two_ago, $week_ago );
+			$current[ $metric ]  = $cur ? $cur['p75'] : null;
+			$previous[ $metric ] = $prev ? $prev['p75'] : null;
 		}
 
 		return array( 'current' => $current, 'previous' => $previous );
 	}
 
-	/**
-	 * Calculates P75 for a metric within a time window.
-	 *
-	 * @param string $table  Full table name.
-	 * @param string $metric Metric key.
-	 * @param string $from   Window start (MySQL datetime).
-	 * @param string $to     Window end (MySQL datetime).
-	 * @return float|null
-	 */
-	private function p75( string $table, string $metric, string $from, string $to ): ?float {
-		global $wpdb;
 
-		$count = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->prepare(
-				'SELECT COUNT(*) FROM %i WHERE metric_name = %s AND recorded_at >= %s AND recorded_at < %s',
-				$table, $metric, $from, $to
-			)
-		);
-
-		if ( 0 === $count ) { return null; }
-
-		$offset = max( 0, (int) ceil( $count * 0.75 ) - 1 );
-
-		return (float) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->prepare(
-				'SELECT metric_value FROM %i WHERE metric_name = %s AND recorded_at >= %s AND recorded_at < %s ORDER BY metric_value ASC LIMIT 1 OFFSET %d',
-				$table, $metric, $from, $to, $offset
-			)
-		);
-	}
 
 	/**
 	 * Returns a formatted value string for a metric.

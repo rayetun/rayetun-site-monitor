@@ -193,7 +193,17 @@ class Settings {
 	 * @return bool
 	 */
 	public static function should_skip_url( $url ) {
-		$patterns = self::skip_url_patterns();
+		return self::url_matches_patterns( $url, self::skip_url_patterns() );
+	}
+
+	/**
+	 * Pure matcher behind should_skip_url() (unit-tested).
+	 *
+	 * @param string   $url      Full URL.
+	 * @param string[] $patterns Glob patterns matched against path+query.
+	 * @return bool
+	 */
+	public static function url_matches_patterns( $url, array $patterns ) {
 		if ( empty( $patterns ) ) {
 			return false;
 		}

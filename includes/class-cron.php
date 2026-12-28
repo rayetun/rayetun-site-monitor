@@ -50,7 +50,7 @@ class Cron {
 	public function cleanup() {
 		global $wpdb;
 		$table  = $wpdb->prefix . RAYETUN_SITE_MONITOR_TABLE;
-		$cutoff = gmdate( 'Y-m-d H:i:s', strtotime( '-' . self::RETENTION_DAYS . ' days' ) );
+		$cutoff = Stats::days_ago( self::RETENTION_DAYS );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->query(

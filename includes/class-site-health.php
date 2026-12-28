@@ -80,7 +80,7 @@ class Site_Health {
 	public function test_data_available() {
 		global $wpdb;
 		$table  = $wpdb->prefix . RAYETUN_SITE_MONITOR_TABLE;
-		$cutoff = gmdate( 'Y-m-d H:i:s', strtotime( '-7 days' ) );
+		$cutoff = Stats::days_ago( 7 );
 
 		$count = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 			$wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE recorded_at >= %s', $table, $cutoff )
@@ -249,23 +249,7 @@ class Site_Health {
 	 * @return float|null
 	 */
 	private function get_p75( $metric ) {
-		global $wpdb;
-		$table  = $wpdb->prefix . RAYETUN_SITE_MONITOR_TABLE;
-		$cutoff = gmdate( 'Y-m-d H:i:s', strtotime( '-7 days' ) );
-
-		$count = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE metric_name = %s AND recorded_at >= %s', $table, $metric, $cutoff )
-		);
-
-		if ( 0 === $count ) { return null; }
-
-		$offset = max( 0, (int) ceil( $count * 0.75 ) - 1 );
-
-		return (float) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->prepare(
-				'SELECT metric_value FROM %i WHERE metric_name = %s AND recorded_at >= %s ORDER BY metric_value ASC LIMIT 1 OFFSET %d',
-				$table, $metric, $cutoff, $offset
-			)
-		);
+		$row = Stats::exact( $metric, Stats::days_ago( 7 ) );
+		return $row ? $row['p75'] : null;
 	}
 }

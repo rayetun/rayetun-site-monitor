@@ -14,8 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  */
 class Admin {
 
-	/** @var string[] Metrics tracked by the plugin. */
-	private const METRICS = array( 'LCP', 'CLS', 'INP', 'FCP', 'TTFB' );
+	/** @var array<string,array>|null Per-URL P75 for the posts column, built once per request. */
+	private $column_cache = null;
 
 	/** Register hooks. */
 	public function register() {
@@ -88,46 +88,112 @@ class Admin {
 			);
 		}
 
-		if ( 'toplevel_page_rayetun-site-monitor' !== $hook ) { return; }
+		if ( 'site-monitor_page_rayetun-site-monitor-settings' === $hook ) {
+			wp_enqueue_script(
+				'rayetun-site-monitor-settings',
+				RAYETUN_SITE_MONITOR_URL . 'admin/js/settings.js',
+				array(),
+				RAYETUN_SITE_MONITOR_VERSION,
+				true
+			);
+			wp_localize_script(
+				'rayetun-site-monitor-settings',
+				'rayetunSiteMonitorSettings',
+				array(
+					'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
+					'webhookNonce' => wp_create_nonce( 'rayetun_site_monitor_test_webhook' ),
+					'i18n'         => array(
+						'sending'       => __( 'Sending…', 'rayetun-site-monitor' ),
+						'ok'            => __( 'Delivered', 'rayetun-site-monitor' ),
+						'failed'        => __( 'Failed', 'rayetun-site-monitor' ),
+						'requestFailed' => __( 'Request failed. Check the browser console.', 'rayetun-site-monitor' ),
+					),
+				)
+			);
+			return;
+		}
 
-		// Bundled sparkline renderer — zero external dependencies.
-		wp_enqueue_script(
-			'rayetun-site-monitor-sparkline',
-			RAYETUN_SITE_MONITOR_URL . 'admin/js/sparkline.js',
-			array(),
-			RAYETUN_SITE_MONITOR_VERSION,
-			true
-		);
+		if ( 'toplevel_page_rayetun-site-monitor' !== $hook ) { return; }
 
 		wp_enqueue_script(
 			'rayetun-site-monitor-admin',
 			RAYETUN_SITE_MONITOR_URL . 'admin/js/dashboard.js',
-			array( 'jquery', 'rayetun-site-monitor-sparkline' ),
-			RAYETUN_SITE_MONITOR_VERSION,
+			array(),
+			RAYETUN_SITE_MONITOR_VERSION . '.' . filemtime( RAYETUN_SITE_MONITOR_DIR . 'admin/js/dashboard.js' ),
 			true
 		);
+
+		$thresholds = array();
+		foreach ( Stats::THRESHOLDS as $metric => $t ) {
+			$thresholds[ $metric ] = array( 'good' => $t[0], 'poor' => $t[1] );
+		}
 
 		wp_localize_script(
 			'rayetun-site-monitor-admin',
 			'rayetunSiteMonitorAdmin',
 			array(
-				'ajaxUrl'    => admin_url( 'admin-ajax.php' ),
-				'nonce'      => wp_create_nonce( 'rayetun_site_monitor_admin' ),
-				'i18n'       => array(
-					'noData'       => __( 'No data collected yet. Visit your site in a browser to start collecting metrics.', 'rayetun-site-monitor' ),
-					'clearOk'      => __( 'All data cleared successfully.', 'rayetun-site-monitor' ),
-					'confirmClear' => __( 'Delete all collected data? This cannot be undone.', 'rayetun-site-monitor' ),
-					'exporting'    => __( 'Preparing CSV…', 'rayetun-site-monitor' ),
-				),
+				'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
+				'nonce'       => wp_create_nonce( 'rayetun_site_monitor_admin' ),
 				'exportNonce' => wp_create_nonce( 'rayetun_site_monitor_export_csv' ),
-				'thresholds' => array(
-					'LCP'  => array( 'good' => 2500,  'poor' => 4000  ),
-					'CLS'  => array( 'good' => 0.1,   'poor' => 0.25  ),
-					'INP'  => array( 'good' => 200,   'poor' => 500   ),
-					'FCP'  => array( 'good' => 1800,  'poor' => 3000  ),
-					'TTFB' => array( 'good' => 800,   'poor' => 1800  ),
+				'thresholds'  => $thresholds,
+				'i18n'        => array(
+					'noData'        => __( 'No data yet', 'rayetun-site-monitor' ),
+					'notEnough'     => __( 'Not enough data in this range yet.', 'rayetun-site-monitor' ),
+					'noMatch'       => __( 'No pages match this filter.', 'rayetun-site-monitor' ),
+					'waiting'       => __( 'Waiting for the first beacon', 'rayetun-site-monitor' ),
+					'liveLabel'     => __( 'Real-user Core Web Vitals', 'rayetun-site-monitor' ),
+					/* translators: %s: human-readable time difference, e.g. "5 mins". */
+					'lastBeacon'    => __( 'Live · last beacon %s ago', 'rayetun-site-monitor' ),
+					'passed'        => __( 'Passed', 'rayetun-site-monitor' ),
+					'failed'        => __( 'Needs attention', 'rayetun-site-monitor' ),
+					'passedNote'    => __( 'LCP, INP and CLS are all in the "good" range at the 75th percentile, the bar Google uses for Search.', 'rayetun-site-monitor' ),
+					'failedNote'    => __( 'At least one Core Web Vital is outside the "good" range at the 75th percentile. Start with the pages listed below.', 'rayetun-site-monitor' ),
+					'samples'       => __( 'samples', 'rayetun-site-monitor' ),
+					'distTitle'     => __( 'Share of visits rated good / needs improvement / poor', 'rayetun-site-monitor' ),
+					'vsPrev'        => __( 'vs previous period', 'rayetun-site-monitor' ),
+					'noPrev'        => __( 'No previous period to compare', 'rayetun-site-monitor' ),
+					/* translators: 1: metric name, 2: number of days. */
+					'chartSub'      => __( 'Daily 75th percentile of %1$s over the last %2$d days', 'rayetun-site-monitor' ),
+					/* translators: %d: number of pages. */
+					'pagesSub'      => __( '%d pages with data in this range', 'rayetun-site-monitor' ),
+					'trendTitle'    => __( 'P75 trend', 'rayetun-site-monitor' ),
+					'compareOn'     => __( 'dashed line = previous period', 'rayetun-site-monitor' ),
+					'compareNone'   => __( 'no data for the previous period yet', 'rayetun-site-monitor' ),
+					'prevLabel'     => __( 'Previous:', 'rayetun-site-monitor' ),
+					'distTitleChart' => __( 'Distribution', 'rayetun-site-monitor' ),
+					/* translators: 1: metric name, 2: number of days. */
+					'distSub'       => __( 'How every %1$s reading in the last %2$d days is spread, coloured by Google rating', 'rayetun-site-monitor' ),
+					'viewsCol'      => __( 'Views', 'rayetun-site-monitor' ),
+					'psiRun'        => __( 'Lab test', 'rayetun-site-monitor' ),
+					'psiRunning'    => __( 'Running…', 'rayetun-site-monitor' ),
+					'psiTitle'      => __( 'Run a Google PageSpeed Insights lab test for this page', 'rayetun-site-monitor' ),
+					'psiLab'        => __( 'Lab metrics (mobile)', 'rayetun-site-monitor' ),
+					'psiOpps'       => __( 'Top opportunities', 'rayetun-site-monitor' ),
+					'psiNoOpps'     => __( 'No major opportunities found.', 'rayetun-site-monitor' ),
+					'psiField'      => __( 'Google field LCP (P75):', 'rayetun-site-monitor' ),
+					'requestFailed' => __( 'Request failed. Please try again.', 'rayetun-site-monitor' ),
+					'clearOk'       => __( 'All data cleared.', 'rayetun-site-monitor' ),
+					'confirmClear'  => __( 'Delete all collected data? This cannot be undone.', 'rayetun-site-monitor' ),
+					'exporting'     => __( 'Preparing CSV…', 'rayetun-site-monitor' ),
+					'ratings'       => array(
+						'good' => __( 'Good', 'rayetun-site-monitor' ),
+						'ni'   => __( 'Needs work', 'rayetun-site-monitor' ),
+						'poor' => __( 'Poor', 'rayetun-site-monitor' ),
+						'na'   => __( 'No data', 'rayetun-site-monitor' ),
+					),
+					'names'         => array(
+						'LCP'  => __( 'Largest Contentful Paint', 'rayetun-site-monitor' ),
+						'INP'  => __( 'Interaction to Next Paint', 'rayetun-site-monitor' ),
+						'CLS'  => __( 'Cumulative Layout Shift', 'rayetun-site-monitor' ),
+						'FCP'  => __( 'First Contentful Paint', 'rayetun-site-monitor' ),
+						'TTFB' => __( 'Time to First Byte', 'rayetun-site-monitor' ),
+					),
+					'devices'       => array(
+						'mobile'  => __( 'Mobile', 'rayetun-site-monitor' ),
+						'tablet'  => __( 'Tablet', 'rayetun-site-monitor' ),
+						'desktop' => __( 'Desktop', 'rayetun-site-monitor' ),
+					),
 				),
-				'psiBase'    => 'https://pagespeed.web.dev/report?url=',
 			)
 		);
 	}
@@ -143,203 +209,40 @@ class Admin {
 	// ── P75 Helper ────────────────────────────────────────────────────────────
 
 	/**
-	 * Returns the P75 value and distribution for a single metric.
+	 * Reads the shared days/device filters from a request array.
 	 *
-	 * Uses explicit query branches for each filter combination so PHPCS can
-	 * statically verify every placeholder — no dynamic SQL interpolation.
-	 *
-	 * @param string $metric  Metric name (LCP, CLS, …).
-	 * @param string $cutoff  MySQL datetime lower bound.
-	 * @param string $url     Optional URL filter.
-	 * @param string $device  Optional device: 'mobile'|'tablet'|'desktop'|'all'|''.
-	 * @return array|null
+	 * @param array $src $_POST or $_GET (already nonce-verified by the caller).
+	 * @return array{0:int,1:string}
 	 */
-	private function get_p75( $metric, $cutoff, $url = '', $device = '' ) {
-		global $wpdb;
-		$table   = $wpdb->prefix . RAYETUN_SITE_MONITOR_TABLE;
-		$has_url = '' !== (string) $url;
-		$has_dev = '' !== (string) $device && 'all' !== (string) $device;
-
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-
-		if ( $has_url && $has_dev ) {
-			$count = (int) $wpdb->get_var( $wpdb->prepare(
-				'SELECT COUNT(*) FROM %i WHERE metric_name=%s AND recorded_at>=%s AND page_url=%s AND device_type=%s',
-				$table, $metric, $cutoff, $url, $device
-			) );
-			if ( 0 === $count ) { return null; }
-			$off  = max( 0, (int) ceil( $count * 0.75 ) - 1 );
-			$p75  = (float) $wpdb->get_var( $wpdb->prepare(
-				'SELECT metric_value FROM %i WHERE metric_name=%s AND recorded_at>=%s AND page_url=%s AND device_type=%s ORDER BY metric_value ASC LIMIT 1 OFFSET %d',
-				$table, $metric, $cutoff, $url, $device, $off
-			) );
-			$dist = $wpdb->get_row( $wpdb->prepare(
-				"SELECT SUM(rating='good') AS good_count, SUM(rating='needs-improvement') AS ni_count, SUM(rating='poor') AS poor_count FROM %i WHERE metric_name=%s AND recorded_at>=%s AND page_url=%s AND device_type=%s",
-				$table, $metric, $cutoff, $url, $device
-			) );
-
-		} elseif ( $has_url ) {
-			$count = (int) $wpdb->get_var( $wpdb->prepare(
-				'SELECT COUNT(*) FROM %i WHERE metric_name=%s AND recorded_at>=%s AND page_url=%s',
-				$table, $metric, $cutoff, $url
-			) );
-			if ( 0 === $count ) { return null; }
-			$off  = max( 0, (int) ceil( $count * 0.75 ) - 1 );
-			$p75  = (float) $wpdb->get_var( $wpdb->prepare(
-				'SELECT metric_value FROM %i WHERE metric_name=%s AND recorded_at>=%s AND page_url=%s ORDER BY metric_value ASC LIMIT 1 OFFSET %d',
-				$table, $metric, $cutoff, $url, $off
-			) );
-			$dist = $wpdb->get_row( $wpdb->prepare(
-				"SELECT SUM(rating='good') AS good_count, SUM(rating='needs-improvement') AS ni_count, SUM(rating='poor') AS poor_count FROM %i WHERE metric_name=%s AND recorded_at>=%s AND page_url=%s",
-				$table, $metric, $cutoff, $url
-			) );
-
-		} elseif ( $has_dev ) {
-			$count = (int) $wpdb->get_var( $wpdb->prepare(
-				'SELECT COUNT(*) FROM %i WHERE metric_name=%s AND recorded_at>=%s AND device_type=%s',
-				$table, $metric, $cutoff, $device
-			) );
-			if ( 0 === $count ) { return null; }
-			$off  = max( 0, (int) ceil( $count * 0.75 ) - 1 );
-			$p75  = (float) $wpdb->get_var( $wpdb->prepare(
-				'SELECT metric_value FROM %i WHERE metric_name=%s AND recorded_at>=%s AND device_type=%s ORDER BY metric_value ASC LIMIT 1 OFFSET %d',
-				$table, $metric, $cutoff, $device, $off
-			) );
-			$dist = $wpdb->get_row( $wpdb->prepare(
-				"SELECT SUM(rating='good') AS good_count, SUM(rating='needs-improvement') AS ni_count, SUM(rating='poor') AS poor_count FROM %i WHERE metric_name=%s AND recorded_at>=%s AND device_type=%s",
-				$table, $metric, $cutoff, $device
-			) );
-
-		} else {
-			$count = (int) $wpdb->get_var( $wpdb->prepare(
-				'SELECT COUNT(*) FROM %i WHERE metric_name=%s AND recorded_at>=%s',
-				$table, $metric, $cutoff
-			) );
-			if ( 0 === $count ) { return null; }
-			$off  = max( 0, (int) ceil( $count * 0.75 ) - 1 );
-			$p75  = (float) $wpdb->get_var( $wpdb->prepare(
-				'SELECT metric_value FROM %i WHERE metric_name=%s AND recorded_at>=%s ORDER BY metric_value ASC LIMIT 1 OFFSET %d',
-				$table, $metric, $cutoff, $off
-			) );
-			$dist = $wpdb->get_row( $wpdb->prepare(
-				"SELECT SUM(rating='good') AS good_count, SUM(rating='needs-improvement') AS ni_count, SUM(rating='poor') AS poor_count FROM %i WHERE metric_name=%s AND recorded_at>=%s",
-				$table, $metric, $cutoff
-			) );
-		}
-
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-
-		return array(
-			'metric_name'  => $metric,
-			'metric_value' => $p75,
-			'sample_count' => $count,
-			'good_count'   => (int) ( $dist->good_count ?? 0 ),
-			'ni_count'     => (int) ( $dist->ni_count   ?? 0 ),
-			'poor_count'   => (int) ( $dist->poor_count ?? 0 ),
-		);
+	private function read_filters( array $src ) {
+		$days = absint( $src['days'] ?? 30 );
+		$days = in_array( $days, array( 1, 7, 14, 30 ), true ) ? $days : 30;
+		$dev  = Stats::device( sanitize_text_field( wp_unslash( $src['device'] ?? 'all' ) ) );
+		return array( $days, $dev );
 	}
 
 	// ── AJAX: Overview ────────────────────────────────────────────────────────
 
-	/** Returns site-wide P75 scores + daily trend. */
+	/** Returns the full Overview payload (KPIs, trend, devices, slowest pages). */
 	public function ajax_get_overview() {
 		check_ajax_referer( 'rayetun_site_monitor_admin', 'nonce' );
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'rayetun-site-monitor' ) ), 403 );
 		}
-
-		global $wpdb;
-		$table  = $wpdb->prefix . RAYETUN_SITE_MONITOR_TABLE;
-		$days   = in_array( absint( $_POST['days'] ?? 30 ), array( 7, 14, 30 ), true ) ? absint( $_POST['days'] ) : 30;
-		$device = $this->sanitize_device( sanitize_text_field( wp_unslash( $_POST['device'] ?? 'all' ) ) );
-		$cutoff = gmdate( 'Y-m-d H:i:s', strtotime( "-{$days} days" ) );
-		$has_dev = '' !== $device && 'all' !== $device;
-
-		$summary = array();
-		foreach ( self::METRICS as $metric ) {
-			$row = $this->get_p75( $metric, $cutoff, '', $device );
-			if ( $row ) { $summary[] = $row; }
-		}
-
-		if ( empty( $summary ) ) {
-			wp_send_json_success( array( 'summary' => array(), 'trend' => array(), 'slowest' => array() ) );
-			return;
-		}
-
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		if ( $has_dev ) {
-			$trend = $wpdb->get_results( $wpdb->prepare(
-				"SELECT metric_name, DATE(recorded_at) AS day, AVG(metric_value) AS avg_value FROM %i WHERE recorded_at>=%s AND device_type=%s GROUP BY metric_name, DATE(recorded_at) ORDER BY metric_name, day ASC",
-				$table, $cutoff, $device
-			) );
-			$slowest = $wpdb->get_results( $wpdb->prepare(
-				"SELECT page_url, AVG(metric_value) AS avg_lcp, COUNT(*) AS samples, (SELECT lcp_element FROM %i t2 WHERE t2.page_url=t.page_url AND t2.metric_name='LCP' AND t2.recorded_at>=%s AND t2.device_type=%s AND t2.lcp_element!='' ORDER BY t2.recorded_at DESC LIMIT 1) AS lcp_element FROM %i t WHERE metric_name='LCP' AND recorded_at>=%s AND device_type=%s GROUP BY page_url HAVING samples>=2 ORDER BY avg_lcp DESC LIMIT 10",
-				$table, $cutoff, $device, $table, $cutoff, $device
-			) );
-		} else {
-			$trend = $wpdb->get_results( $wpdb->prepare(
-				"SELECT metric_name, DATE(recorded_at) AS day, AVG(metric_value) AS avg_value FROM %i WHERE recorded_at>=%s GROUP BY metric_name, DATE(recorded_at) ORDER BY metric_name, day ASC",
-				$table, $cutoff
-			) );
-			$slowest = $wpdb->get_results( $wpdb->prepare(
-				"SELECT page_url, AVG(metric_value) AS avg_lcp, COUNT(*) AS samples, (SELECT lcp_element FROM %i t2 WHERE t2.page_url=t.page_url AND t2.metric_name='LCP' AND t2.recorded_at>=%s AND t2.lcp_element!='' ORDER BY t2.recorded_at DESC LIMIT 1) AS lcp_element FROM %i t WHERE metric_name='LCP' AND recorded_at>=%s GROUP BY page_url HAVING samples>=2 ORDER BY avg_lcp DESC LIMIT 10",
-				$table, $cutoff, $table, $cutoff
-			) );
-		}
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-
-		wp_send_json_success( array( 'summary' => $summary, 'trend' => $trend, 'slowest' => $slowest ) );
+		list( $days, $device ) = $this->read_filters( $_POST );
+		wp_send_json_success( Stats::overview( $days, $device ) );
 	}
 
 	// ── AJAX: Pages Tab ───────────────────────────────────────────────────────
 
-	/** Returns per-page P75 data. */
+	/** Returns per-page P75 data (5 grouped queries, no per-URL loop). */
 	public function ajax_get_pages() {
 		check_ajax_referer( 'rayetun_site_monitor_admin', 'nonce' );
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'rayetun-site-monitor' ) ), 403 );
 		}
-
-		global $wpdb;
-		$table   = $wpdb->prefix . RAYETUN_SITE_MONITOR_TABLE;
-		$days    = in_array( absint( $_POST['days'] ?? 30 ), array( 7, 14, 30 ), true ) ? absint( $_POST['days'] ) : 30;
-		$device  = $this->sanitize_device( sanitize_text_field( wp_unslash( $_POST['device'] ?? 'all' ) ) );
-		$cutoff  = gmdate( 'Y-m-d H:i:s', strtotime( "-{$days} days" ) );
-		$has_dev = '' !== $device && 'all' !== $device;
-
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$urls = $has_dev
-			? $wpdb->get_col( $wpdb->prepare(
-				'SELECT DISTINCT page_url FROM %i WHERE recorded_at>=%s AND device_type=%s ORDER BY page_url ASC LIMIT 200',
-				$table, $cutoff, $device
-			) )
-			: $wpdb->get_col( $wpdb->prepare(
-				'SELECT DISTINCT page_url FROM %i WHERE recorded_at>=%s ORDER BY page_url ASC LIMIT 200',
-				$table, $cutoff
-			) );
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-
-		if ( empty( $urls ) ) {
-			wp_send_json_success( array( 'pages' => array() ) );
-			return;
-		}
-
-		$pages = array();
-		foreach ( $urls as $url ) {
-			$row = array( 'url' => $url, 'metrics' => array() );
-			foreach ( self::METRICS as $metric ) {
-				$row['metrics'][ $metric ] = $this->get_p75( $metric, $cutoff, $url, $device );
-			}
-			$pages[] = $row;
-		}
-
-		usort( $pages, function ( $a, $b ) {
-			$a_lcp = $a['metrics']['LCP']['metric_value'] ?? 0;
-			$b_lcp = $b['metrics']['LCP']['metric_value'] ?? 0;
-			return $b_lcp <=> $a_lcp;
-		} );
-
-		wp_send_json_success( array( 'pages' => $pages ) );
+		list( $days, $device ) = $this->read_filters( $_POST );
+		wp_send_json_success( array( 'pages' => Stats::pages( $days, $device ) ) );
 	}
 
 	// ── AJAX: CSV Export ─────────────────────────────────────────────────────
@@ -356,9 +259,8 @@ class Admin {
 
 		global $wpdb;
 		$table  = $wpdb->prefix . RAYETUN_SITE_MONITOR_TABLE;
-		$days    = in_array( absint( $_GET['days'] ?? 30 ), array( 7, 14, 30 ), true ) ? absint( $_GET['days'] ) : 30;
-		$device  = $this->sanitize_device( sanitize_text_field( wp_unslash( $_GET['device'] ?? 'all' ) ) );
-		$cutoff  = gmdate( 'Y-m-d H:i:s', strtotime( "-{$days} days" ) );
+		list( $days, $device ) = $this->read_filters( $_GET );
+		$cutoff  = Stats::days_ago( $days );
 		$has_dev = '' !== $device && 'all' !== $device;
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
@@ -397,17 +299,6 @@ class Admin {
 
 		fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 		exit;
-	}
-
-	/**
-	 * Sanitizes a device filter value from user input.
-	 *
-	 * @param mixed $raw Raw input.
-	 * @return string 'mobile'|'tablet'|'desktop'|'all'
-	 */
-	private function sanitize_device( $raw ): string {
-		$val = sanitize_text_field( (string) $raw );
-		return in_array( $val, array( 'mobile', 'tablet', 'desktop', 'all' ), true ) ? $val : 'all';
 	}
 
 	// ── AJAX: PageSpeed Insights ──────────────────────────────────────────────
@@ -557,6 +448,27 @@ class Admin {
 	}
 
 	/**
+	 * Per-URL P75 for the posts/pages column. The first cell rendered on a
+	 * screen runs one grouped query per metric (3 total); every other row
+	 * reads from memory.
+	 *
+	 * @param string $metric    LCP|INP|CLS.
+	 * @param string $permalink Post permalink.
+	 * @return array|null { metric_value, sample_count }
+	 */
+	private function column_p75( $metric, $permalink ) {
+		if ( null === $this->column_cache ) {
+			$this->column_cache = array();
+			$from               = Stats::days_ago( 30 );
+			foreach ( array( 'LCP', 'INP', 'CLS' ) as $m ) {
+				$this->column_cache[ $m ] = Stats::p75_by( $m, $from, Stats::OPEN_END, 'all', 'page_url' );
+			}
+		}
+		$hit = $this->column_cache[ $metric ][ $permalink ] ?? null;
+		return $hit ? array( 'metric_value' => $hit['p75'], 'sample_count' => $hit['n'] ) : null;
+	}
+
+	/**
 	 * Renders the enhanced Site Monitor column cell.
 	 *
 	 * Displays LCP + INP + CLS as three color-coded chips, sample count,
@@ -570,7 +482,6 @@ class Admin {
 		if ( 'rayetun_site_monitor_score' !== $column_name || ! current_user_can( 'manage_options' ) ) { return; }
 
 		$permalink   = get_permalink( $post_id );
-		$cutoff      = gmdate( 'Y-m-d H:i:s', strtotime( '-30 days' ) );
 		$core        = array(
 			'LCP' => array( 'good' => 2500, 'poor' => 4000 ),
 			'INP' => array( 'good' => 200,  'poor' => 500  ),
@@ -583,7 +494,7 @@ class Admin {
 		$rank        = array( 'good' => 0, 'ni' => 1, 'poor' => 2 );
 
 		foreach ( $core as $metric => $t ) {
-			$row = $this->get_p75( $metric, $cutoff, $permalink );
+			$row = $this->column_p75( $metric, $permalink );
 			if ( ! $row ) {
 				$metric_rows[] = array( 'metric' => $metric, 'cls' => 'na', 'fmt' => '—', 'pct' => 0, 'tip' => '' );
 				continue;
@@ -633,7 +544,7 @@ class Admin {
 			$html .= sprintf(
 				'<div class="cwv-mr" title="%s">'
 					. '<span class="cwv-mr-key">%s</span>'
-					. '<span class="cwv-mr-track"><span class="cwv-fill-%s" style="width:%d%%"></span></span>'
+					. '<span class="cwv-mr-track"><span class="cwv-mr-fill cwv-fill-%s" style="width:%d%%"></span></span>'
 					. '<span class="cwv-mr-val cwv-mr-%s">%s</span>'
 				. '</div>',
 				esc_attr( $tip ),
@@ -712,7 +623,7 @@ class Admin {
 			background: #f3f4f6; border-radius: 3px; overflow: hidden;
 		}
 		/* Fill bar colours — separate class prefix so they never bleed onto value badges */
-		.cwv-mr-fill { height: 100%; border-radius: 3px; }
+		.cwv-mr-fill { display: block; height: 100%; border-radius: 3px; }
 		.cwv-fill-good { background: linear-gradient(90deg,#34d399,#10b981); }
 		.cwv-fill-ni   { background: linear-gradient(90deg,#fbbf24,#f59e0b); }
 		.cwv-fill-poor { background: linear-gradient(90deg,#f87171,#ef4444); }
@@ -769,7 +680,11 @@ class Admin {
 		.cwv-w-val.good{ color:#059669; } .cwv-w-val.ni{ color:#d97706; } .cwv-w-val.poor{ color:#dc2626; }
 		.cwv-w-badge{ font-size:10px; font-weight:700; padding:2px 8px; border-radius:20px; text-transform:uppercase; }
 		.cwv-w-badge.good{ background:#ecfdf5;color:#059669; } .cwv-w-badge.ni{ background:#fffbeb;color:#d97706; } .cwv-w-badge.poor{ background:#fef2f2;color:#dc2626; } .cwv-w-badge.na{ background:#f3f4f6;color:#9ca3af; }
-		.cwv-w-trend{ font-size:11px; }
+		.cwv-w-trend{ font-size:11px; margin-top:4px; color:#9ca3af; } .cwv-w-trend.better{ color:#059669; } .cwv-w-trend.worse{ color:#dc2626; }
+		.cwv-w-side{ text-align:right; } .cwv-w-name{ font-weight:400; text-transform:none; }
+		.cwv-w-bar-lcp{ background:#0891b2; } .cwv-w-bar-inp{ background:#0ea5e9; } .cwv-w-bar-cls{ background:#10b981; }
+		.cwv-w-empty{ color:#9ca3af; font-size:13px; text-align:center; padding:20px 0; }
+		.cwv-w-link{ color:#0e7490; font-weight:600; text-decoration:none; }
 		.cwv-w-footer{ display:flex; align-items:center; justify-content:space-between; margin-top:4px; font-size:11px; color:#9ca3af; }
 		' );
 	}
@@ -915,109 +830,77 @@ class Admin {
 	 * with a trend vs. previous 7 days.
 	 */
 	public function render_dashboard_widget() {
-		global $wpdb;
-		$table   = $wpdb->prefix . RAYETUN_SITE_MONITOR_TABLE;
-		$cutoff  = gmdate( 'Y-m-d H:i:s', strtotime( '-7 days' ) );
-		$prev    = gmdate( 'Y-m-d H:i:s', strtotime( '-14 days' ) );
+		$cutoff  = Stats::days_ago( 7 );
+		$prev    = Stats::days_ago( 14 );
 		$metrics = array(
-			'LCP' => array( 'label' => 'Largest Contentful Paint', 'good' => 2500, 'poor' => 4000, 'color' => '#6366f1' ),
-			'INP' => array( 'label' => 'Interaction to Next Paint', 'good' => 200,  'poor' => 500,  'color' => '#0ea5e9' ),
-			'CLS' => array( 'label' => 'Cumulative Layout Shift',  'good' => 0.1,  'poor' => 0.25, 'color' => '#10b981' ),
+			'LCP' => __( 'Largest Contentful Paint', 'rayetun-site-monitor' ),
+			'INP' => __( 'Interaction to Next Paint', 'rayetun-site-monitor' ),
+			'CLS' => __( 'Cumulative Layout Shift', 'rayetun-site-monitor' ),
+		);
+		$labels  = array(
+			'good' => __( 'Good', 'rayetun-site-monitor' ),
+			'ni'   => __( 'Needs work', 'rayetun-site-monitor' ),
+			'poor' => __( 'Poor', 'rayetun-site-monitor' ),
+			'na'   => __( 'No data', 'rayetun-site-monitor' ),
 		);
 
 		echo '<div class="cwv-widget">';
-
 		$has_data = false;
-		foreach ( $metrics as $key => $m ) {
-			// Current P75.
-			$count = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-				$wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE metric_name=%s AND recorded_at>=%s', $table, $key, $cutoff )
-			);
-			$p75 = null;
-			if ( $count > 0 ) {
-				$has_data = true;
-				$offset   = max( 0, (int) ceil( $count * 0.75 ) - 1 );
-				$p75      = (float) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-					$wpdb->prepare( 'SELECT metric_value FROM %i WHERE metric_name=%s AND recorded_at>=%s ORDER BY metric_value ASC LIMIT 1 OFFSET %d', $table, $key, $cutoff, $offset )
-				);
-			}
 
-			// Previous P75 for trend.
-			$pcount = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-				$wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE metric_name=%s AND recorded_at>=%s AND recorded_at<%s', $table, $key, $prev, $cutoff )
-			);
-			$prev_p75 = null;
-			if ( $pcount > 0 ) {
-				$poffset  = max( 0, (int) ceil( $pcount * 0.75 ) - 1 );
-				$prev_p75 = (float) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-					$wpdb->prepare( 'SELECT metric_value FROM %i WHERE metric_name=%s AND recorded_at>=%s AND recorded_at<%s ORDER BY metric_value ASC LIMIT 1 OFFSET %d', $table, $key, $prev, $cutoff, $poffset )
-				);
-			}
+		foreach ( $metrics as $key => $label ) {
+			$cur  = Stats::exact( $key, $cutoff );
+			$old  = Stats::exact( $key, $prev, $cutoff );
+			$p75  = $cur ? $cur['p75'] : null;
+			$r    = null === $p75 ? 'na' : Stats::rating( $key, $p75 );
+			$has_data = $has_data || null !== $p75;
 
-			// Rating.
-			if ( null === $p75 )             { $r = 'na'; }
-			elseif ( $p75 <= $m['good'] )    { $r = 'good'; }
-			elseif ( $p75 <= $m['poor'] )    { $r = 'ni'; }
-			else                             { $r = 'poor'; }
-
-			$r_labels = array( 'good' => 'Good', 'ni' => 'Needs work', 'poor' => 'Poor', 'na' => 'No data' );
-
-			// Value display.
 			if ( null === $p75 ) {
-				$val_str = '—';
+				$val = '—';
 			} elseif ( 'CLS' === $key ) {
-				$val_str = number_format( $p75, 3 );
+				$val = number_format( $p75, 3 );
 			} else {
-				$ms = (int) round( $p75 );
-				$val_str = $ms >= 1000 ? number_format( $ms / 1000, 2 ) . 's' : $ms . 'ms';
+				$val = $p75 >= 1000 ? number_format( $p75 / 1000, 2 ) . 's' : (int) round( $p75 ) . 'ms';
 			}
 
-			// Trend.
-			$trend_html = '<span style="color:#9ca3af">—</span>';
-			if ( null !== $p75 && null !== $prev_p75 && $prev_p75 > 0 ) {
-				$diff = ( ( $p75 - $prev_p75 ) / $prev_p75 ) * 100;
+			$trend_cls = 'flat';
+			$trend     = '—';
+			if ( null !== $p75 && $old && $old['p75'] > 0 ) {
+				$diff = ( $p75 - $old['p75'] ) / $old['p75'] * 100;
 				if ( abs( $diff ) < 2 ) {
-					$trend_html = '<span style="color:#6b7280">→ stable</span>';
+					$trend = __( '→ stable', 'rayetun-site-monitor' );
 				} elseif ( $diff < 0 ) {
-					$trend_html = sprintf( '<span style="color:#059669">↓ %.0f%% ↑</span>', abs( $diff ) );
+					$trend_cls = 'better';
+					/* translators: %s: percentage improvement */
+					$trend = sprintf( __( '↓ %s%% better', 'rayetun-site-monitor' ), number_format_i18n( abs( $diff ) ) );
 				} else {
-					$trend_html = sprintf( '<span style="color:#dc2626">↑ %.0f%% ↓</span>', $diff );
+					$trend_cls = 'worse';
+					/* translators: %s: percentage regression */
+					$trend = sprintf( __( '↑ %s%% worse', 'rayetun-site-monitor' ), number_format_i18n( $diff ) );
 				}
 			}
 
 			printf(
-				'<div class="cwv-w-row">
-					<div class="cwv-w-bar" style="background:%s"></div>
-					<div class="cwv-w-info">
-						<div class="cwv-w-key">%s · <span style="font-weight:400;text-transform:none">%s</span></div>
-						<div class="cwv-w-val %s">%s</div>
-					</div>
-					<div style="text-align:right">
-						<div><span class="cwv-w-badge %s">%s</span></div>
-						<div class="cwv-w-trend" style="margin-top:4px">%s</div>
-					</div>
-				</div>',
-				esc_attr( $m['color'] ),
+				'<div class="cwv-w-row"><div class="cwv-w-bar cwv-w-bar-%1$s"></div><div class="cwv-w-info"><div class="cwv-w-key">%2$s · <span class="cwv-w-name">%3$s</span></div><div class="cwv-w-val %4$s">%5$s</div></div><div class="cwv-w-side"><span class="cwv-w-badge %4$s">%6$s</span><div class="cwv-w-trend %7$s">%8$s</div></div></div>',
+				esc_attr( strtolower( $key ) ),
 				esc_html( $key ),
-				esc_html( $m['label'] ),
+				esc_html( $label ),
 				esc_attr( $r ),
-				esc_html( $val_str ),
-				esc_attr( $r ),
-				esc_html( $r_labels[ $r ] ),
-				wp_kses( $trend_html, array( 'span' => array( 'style' => array() ) ) )
+				esc_html( $val ),
+				esc_html( $labels[ $r ] ),
+				esc_attr( $trend_cls ),
+				esc_html( $trend )
 			);
 		}
 
 		if ( ! $has_data ) {
-			echo '<p style="color:#9ca3af;font-size:13px;text-align:center;padding:20px 0">' . esc_html__( 'No data yet. Visit your site to start collecting metrics.', 'rayetun-site-monitor' ) . '</p>';
+			echo '<p class="cwv-w-empty">' . esc_html__( 'No data yet. Visit your site to start collecting metrics.', 'rayetun-site-monitor' ) . '</p>';
 		}
 
-		echo '<div class="cwv-w-footer"><span>' . esc_html__( 'P75 · Last 7 days', 'rayetun-site-monitor' ) . '</span>';
 		printf(
-			'<a href="%s" style="color:#6366f1;font-weight:600;text-decoration:none">%s →</a>',
+			'<div class="cwv-w-footer"><span>%s</span><a class="cwv-w-link" href="%s">%s →</a></div></div>',
+			esc_html__( 'P75 · Last 7 days vs previous 7', 'rayetun-site-monitor' ),
 			esc_url( admin_url( 'admin.php?page=rayetun-site-monitor' ) ),
 			esc_html__( 'Full dashboard', 'rayetun-site-monitor' )
 		);
-		echo '</div></div>';
 	}
 }

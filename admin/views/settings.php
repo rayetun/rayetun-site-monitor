@@ -237,7 +237,7 @@ $cwv_adm_mail = get_option( 'admin_email' ); // escaped with esc_attr() at point
 					<button type="button" id="cwv-test-webhook-btn" class="button">
 						<?php esc_html_e( 'Send test payload', 'rayetun-site-monitor' ); ?>
 					</button>
-					<span id="cwv-test-webhook-result" style="margin-left:12px;font-size:13px"></span>
+					<span id="cwv-test-webhook-result" class="cwv-test-result" role="status" aria-live="polite"></span>
 					<p class="description"><?php esc_html_e( 'Fires a test alert to the URL you have saved. Verify that it appears in Slack/Discord/etc. before relying on real alerts.', 'rayetun-site-monitor' ); ?></p>
 				</div>
 
@@ -251,37 +251,6 @@ $cwv_adm_mail = get_option( 'admin_email' ); // escaped with esc_attr() at point
 				</div>
 			</div>
 		</div>
-		<script>
-		( function () {
-			var btn = document.getElementById( 'cwv-test-webhook-btn' );
-			if ( ! btn ) { return; }
-			var out = document.getElementById( 'cwv-test-webhook-result' );
-			btn.addEventListener( 'click', function () {
-				btn.disabled = true;
-				out.textContent = <?php echo wp_json_encode( __( 'Sending…', 'rayetun-site-monitor' ) ); ?>;
-				out.style.color = '#6b7280';
-				var body = new URLSearchParams();
-				body.append( 'action', 'rayetun_site_monitor_test_webhook' );
-				body.append( 'nonce', <?php echo wp_json_encode( wp_create_nonce( 'rayetun_site_monitor_test_webhook' ) ); ?> );
-				fetch( <?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>, {
-					method: 'POST',
-					credentials: 'same-origin',
-					headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-					body: body.toString()
-				} ).then( function ( r ) { return r.json(); } )
-				.then( function ( j ) {
-					var msg = ( j && j.data && j.data.message ) ? j.data.message : ( j && j.success ? 'OK' : 'Failed' );
-					out.textContent = ( j && j.success ? '✓ ' : '⚠ ' ) + msg;
-					out.style.color = ( j && j.success ) ? '#16a34a' : '#dc2626';
-				} )
-				.catch( function () {
-					out.textContent = <?php echo wp_json_encode( __( '⚠ Request failed. Check the browser console.', 'rayetun-site-monitor' ) ); ?>;
-					out.style.color = '#dc2626';
-				} )
-				.finally( function () { btn.disabled = false; } );
-			} );
-		}() );
-		</script>
 
 		<div class="cwv-settings-footer">
 			<?php submit_button( __( 'Save Settings', 'rayetun-site-monitor' ), 'primary cwv-save-btn', 'submit', false ); ?>
