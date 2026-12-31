@@ -1,11 +1,23 @@
 name: Deploy Plugin Assets
 
+# Pushes .wordpress-org/ artwork and readme.txt to the WordPress.org listing
+# without a release. Runs on artwork changes on main, or by hand.
+# "readme_only" (manual runs only) skips the check that trunk code matches,
+# for a readme-only tweak while main holds unreleased code. Use it only when
+# readme.txt on main is safe to publish (same Stable tag as WordPress.org).
+
 on:
   push:
     branches:
       - main
     paths:
       - '.wordpress-org/**'
+  workflow_dispatch:
+    inputs:
+      readme_only:
+        description: 'Deploy readme.txt and assets even if other files differ from SVN trunk'
+        type: boolean
+        default: false
 
 jobs:
   deploy-assets:
@@ -21,3 +33,4 @@ jobs:
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SLUG: rayetun-site-monitor
+          IGNORE_OTHER_FILES: ${{ inputs.readme_only && 'true' || 'false' }}
