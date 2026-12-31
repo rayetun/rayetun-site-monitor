@@ -1,7 +1,7 @@
 === Rayetun Site Monitor ===
 Contributors:      rayetun
 Donate link:       https://wise.com/pay/me/mdrayhanu2
-Tags:              core web vitals, performance, lcp, page speed, real user monitoring
+Tags:              core web vitals, rum, inp, lcp, real user monitoring
 Requires at least: 6.2
 Tested up to:      7.0
 Stable tag:        1.1.0
